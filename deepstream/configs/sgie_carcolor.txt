@@ -1,0 +1,21 @@
+# Secondary classifier: ResNet-18 trained on cropped vehicle images (CarColor).
+# process-mode=2 makes it a secondary GIE; operate-on-gie-id=1 and
+# operate-on-class-ids=0 restrict inference to class 0 (car) bounding boxes
+# produced by the primary TrafficCamNet detector.
+[property]
+gpu-id=0
+net-scale-factor=1.0
+offsets=103.939;116.779;123.68
+model-color-format=1
+labelfile-path=/opt/nvidia/deepstream/deepstream/samples/models/Secondary_CarColor/labels.txt
+model-engine-file=models/engines/resnet18.caffemodel_b16_fp16.engine
+batch-size=16
+process-mode=2
+network-mode=2
+num-detected-classes=0
+interval=0
+gie-unique-id=2
+classifier-threshold=0.5
+operate-on-gie-id=1
+operate-on-class-ids=0
+network-type=1

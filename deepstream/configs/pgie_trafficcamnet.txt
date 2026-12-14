@@ -1,0 +1,23 @@
+# NVIDIA TrafficCamNet primary detector (4-class: car, bicycle, person, roadsign).
+# The model files ship with the DeepStream SDK samples, so no model download is
+# required. The TensorRT engine is built on first run and cached in models/engines.
+[property]
+gpu-id=0
+net-scale-factor=0.0039215697906911373
+model-color-format=0
+model-file=/opt/nvidia/deepstream/deepstream/samples/models/Primary_Detector/resnet10.caffemodel
+proto-file=/opt/nvidia/deepstream/deepstream/samples/models/Primary_Detector/resnet10.prototxt
+model-engine-file=models/engines/resnet10.caffemodel_b1_fp16.engine
+labelfile-path=/opt/nvidia/deepstream/deepstream/samples/models/Primary_Detector/labels.txt
+batch-size=1
+network-mode=2
+num-detected-classes=4
+interval=0
+gie-unique-id=1
+output-blob-names=conv2d_bbox;conv2d_cov/Sigmoid
+cluster-mode=2
+
+[class-attrs-all]
+pre-cluster-threshold=0.3
+topk=20
+nms-iou-threshold=0.5
