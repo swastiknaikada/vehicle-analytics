@@ -1,0 +1,42 @@
+# MediaMTX configuration for the vehicle analytics demo.
+# The default MediaMTX values are used for everything not listed here.
+logLevel: info
+logDestinations: [stdout]
+
+api: yes
+apiAddress: :9997
+
+# RTSP is the internal transport: FFmpeg publishes the source video to
+# /traffic and the inference runner publishes the annotated overlay to
+# /annotated.
+rtsp: yes
+rtspAddress: :8554
+rtspTransports: [tcp, udp]
+
+# Protocols not used by this pipeline are disabled to keep the demo surface
+# small (and to stop MediaMTX writing auto-generated MoQ certificates).
+rtmp: no
+srt: no
+moq: no
+
+# HLS is what the React dashboard plays in the browser.
+hls: yes
+hlsAddress: :8888
+hlsAllowOrigins: ["*"]
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+
+# WebRTC is available as an alternative low-latency player.
+webrtc: yes
+webrtcAddress: :8889
+webrtcAllowOrigins: ["*"]
+
+paths:
+  # Raw camera / video feed (FFmpeg publisher).
+  traffic:
+    source: publisher
+  # Feed with bounding boxes and the counting line (inference publisher).
+  annotated:
+    source: publisher

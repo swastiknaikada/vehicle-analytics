@@ -1,0 +1,15 @@
+{
+  "name": "vehicle-analytics-pipeline",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Real-time vehicle analytics: MediaMTX + DeepStream + PostgreSQL + React",
+  "scripts": {
+    "demo:win": "powershell -ExecutionPolicy Bypass -File scripts/windows/start-demo.ps1",
+    "reset:win": "powershell -ExecutionPolicy Bypass -File scripts/windows/reset-session.ps1",
+    "stop:win": "powershell -ExecutionPolicy Bypass -File scripts/windows/stop-demo.ps1",
+    "setup:win": "powershell -ExecutionPolicy Bypass -File scripts/windows/setup.ps1",
+    "api": "node backend/server.js",
+    "build": "npm --prefix frontend run build",
+    "dev": "npm --prefix frontend run dev"
+  }
+}

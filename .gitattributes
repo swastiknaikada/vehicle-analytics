@@ -1,0 +1,12 @@
+* text=auto
+
+# Shell/Python/Docker files must stay LF so they run identically on Linux and
+# inside the DeepStream container.
+*.sh text eol=lf
+*.py text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Windows automation is naturally CRLF.
+*.ps1 text eol=crlf

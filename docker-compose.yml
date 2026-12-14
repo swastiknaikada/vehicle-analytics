@@ -1,0 +1,124 @@
+name: vehicle-analytics
+
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:1.22.1
+    restart: unless-stopped
+    volumes:
+      - ./infra/mediamtx.yml:/mediamtx.yml:ro
+    ports:
+      - "8554:8554"   # RTSP
+      - "8888:8888"   # HLS
+      - "8889:8889"   # WebRTC
+      - "9997:9997"   # control API
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: vehicle_analytics
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d vehicle_analytics"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mediamtx:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/vehicle_analytics
+      HLS_ORIGIN: http://mediamtx:8888
+      API_PORT: 4000
+    ports:
+      - "4000:4000"
+
+  # Loops a local traffic video into MediaMTX. Download the demo clip first:
+  #   scripts/download_assets.sh   (Linux)
+  #   scripts/windows/setup.ps1    (Windows)
+  publisher:
+    image: linuxserver/ffmpeg:latest
+    restart: unless-stopped
+    depends_on:
+      - mediamtx
+    volumes:
+      - ./runtime/assets:/assets:ro
+    command:
+      - "-re"
+      - "-stream_loop"
+      - "-1"
+      - "-i"
+      - "/assets/traffic.webm"
+      - "-an"
+      - "-c:v"
+      - "libx264"
+      - "-preset"
+      - "veryfast"
+      - "-tune"
+      - "zerolatency"
+      - "-pix_fmt"
+      - "yuv420p"
+      - "-g"
+      - "60"
+      - "-f"
+      - "rtsp"
+      - "-rtsp_transport"
+      - "tcp"
+      - "rtsp://mediamtx:8554/traffic"
+
+  # Canonical requirement: NVIDIA DeepStream. Linux + NVIDIA Container Toolkit
+  # only. Start with:
+  #   docker compose --profile deepstream up -d
+  deepstream:
+    profiles: ["deepstream"]
+    build:
+      context: ./deepstream
+      dockerfile: Dockerfile
+    image: vehicle-analytics-deepstream:7.1
+    restart: unless-stopped
+    depends_on:
+      - mediamtx
+      - postgres
+      - publisher
+    working_dir: /app
+    ipc: host
+    shm_size: "1gb"
+    volumes:
+      - .:/app
+    environment:
+      RTSP_URL: rtsp://mediamtx:8554/traffic
+      ANNOTATED_RTSP_URL: rtsp://mediamtx:8554/annotated
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/vehicle_analytics
+      CAMERA_ID: traffic-cam-1
+      LINE_NAME: main_line
+      LINE_ORIENTATION: vertical
+      LINE_POS: "0.5"
+      LINE_SPAN_START: "0.33"
+      LINE_SPAN_END: "0.95"
+      VEHICLE_CLASS_IDS: "0"
+      MUX_WIDTH: "1280"
+      MUX_HEIGHT: "720"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  pgdata:

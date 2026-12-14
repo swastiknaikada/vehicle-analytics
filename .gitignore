@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+frontend/dist/
+
+# secrets / local config
+.env
+
+# downloaded demo runtime (MediaMTX, FFmpeg, PostgreSQL, videos, weights)
+runtime/
+models/*.pt
+models/*.onnx
+models/engines/*
+!models/engines/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# logs / temp
+*.log
+cookies.txt
+*.zip
+*.engine
+
+# MediaMTX auto-generated certificates
+auto.*
