@@ -97,7 +97,13 @@ if (-not $SkipDownloads) {
 
 # ---------------------------------------------------------------------------
 Write-Step "Installing Python dependencies"
-& python -m pip install -r (Join-Path $Root "windows_runner\requirements.txt")
+$VenvDir = Join-Path $Root ".venv"
+if (-not (Test-Path (Join-Path $VenvDir "Scripts\python.exe"))) {
+    & python -m venv $VenvDir
+    if ($LASTEXITCODE -ne 0) { throw "could not create .venv" }
+}
+$VenvPython = Join-Path $VenvDir "Scripts\python.exe"
+& $VenvPython -m pip install -r (Join-Path $Root "windows_runner\requirements.txt")
 if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
 
 # ---------------------------------------------------------------------------

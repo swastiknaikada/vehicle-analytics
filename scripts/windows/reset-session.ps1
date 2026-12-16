@@ -42,7 +42,13 @@ if ($old) {
 
 $stdout = Join-Path $Logs "runner.out.log"
 $stderr = Join-Path $Logs "runner.err.log"
-$proc = Start-Process -FilePath "python" -ArgumentList @("windows_runner\runner.py") `
+$RunnerPython = Join-Path $Root ".venv\Scripts\python.exe"
+if (-not (Test-Path $RunnerPython)) {
+    $cmd = Get-Command python -ErrorAction SilentlyContinue
+    if (-not $cmd) { Write-Host "Python not found - run scripts\windows\setup.ps1 first." -ForegroundColor Red; exit 1 }
+    $RunnerPython = $cmd.Source
+}
+$proc = Start-Process -FilePath $RunnerPython -ArgumentList @("windows_runner\runner.py") `
     -WorkingDirectory $Root -WindowStyle Hidden -PassThru `
     -RedirectStandardOutput $stdout -RedirectStandardError $stderr
 

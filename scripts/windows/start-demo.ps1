@@ -50,6 +50,15 @@ $ffmpeg = Get-ChildItem (Join-Path $Bin "ffmpeg") -Recurse -Filter ffmpeg.exe -E
 if (-not $ffmpeg) {
     Fail "FFmpeg not found - run scripts\windows\setup.ps1 first."
 }
+
+# The runner needs opencv, ultralytics and torch. Prefer the project venv,
+# fall back to python on PATH.
+$RunnerPython = Join-Path $Root ".venv\Scripts\python.exe"
+if (-not (Test-Path $RunnerPython)) {
+    $cmd = Get-Command python -ErrorAction SilentlyContinue
+    if (-not $cmd) { Fail "Python not found - run scripts\windows\setup.ps1 first." }
+    $RunnerPython = $cmd.Source
+}
 if (-not (Test-Path (Join-Path $Root "models\yolov8n.pt"))) {
     Fail "models\yolov8n.pt not found - run scripts\windows\setup.ps1 first."
 }
@@ -122,7 +131,7 @@ if (PortListening 8554) {
 }
 
 # Inference runner ---------------------------------------------------------
-$p = Start-Background "runner" "python" @("windows_runner\runner.py")
+$p = Start-Background "runner" $RunnerPython @("windows_runner\runner.py")
 $pids["runner"] = $p.Id
 
 # API / dashboard ----------------------------------------------------------
