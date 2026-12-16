@@ -117,12 +117,15 @@ if (PortListening 8554) {
 
 # FFmpeg publisher ---------------------------------------------------------
 if (PortListening 8554) {
+    # 15 fps instead of the source's 30: on a busy laptop the inference runner
+    # processes ~15-25 fps, and a faster feed just fills MediaMTX's queue and
+    # gets frames discarded ("reader is too slow") with H264 decode errors.
     $p = Start-Background "publisher" $ffmpeg.FullName @(
         "-hide_banner", "-loglevel", "warning",
         "-re", "-stream_loop", "-1",
         "-i", (Join-Path $Runtime "assets\traffic.webm"),
         "-an", "-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency",
-        "-pix_fmt", "yuv420p", "-g", "60",
+        "-pix_fmt", "yuv420p", "-r", "15", "-g", "15",
         "-f", "rtsp", "-rtsp_transport", "tcp",
         "rtsp://127.0.0.1:8554/traffic"
     )

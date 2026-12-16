@@ -94,22 +94,29 @@ class AnnotatedPublisher:
         self.disabled = False
         self._lock = threading.Lock()
 
+        # Timestamp frames on arrival instead of assuming a fixed 30 fps: the
+        # runner is slower than the source on CPU-heavy laptops, and fixed-rate
+        # timestamps make the HLS stream run slower than real time (browser
+        # buffer drains, video keeps stalling).
+        input_args = [
+            "-f", "rawvideo", "-pix_fmt", "bgr24",
+            "-s", f"{width}x{height}",
+        ]
         if save_path:
             Path(save_path).parent.mkdir(parents=True, exist_ok=True)
+            input_args += ["-r", str(self.fps), "-i", "pipe:0"]
             out_args = ["-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", save_path]
         else:
+            input_args += ["-use_wallclock_as_timestamps", "1", "-i", "pipe:0"]
             out_args = [
                 "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency",
-                "-pix_fmt", "yuv420p", "-g", str(max(2, int(round(self.fps)))),
+                "-pix_fmt", "yuv420p", "-fps_mode", "passthrough",
+                # one keyframe per wall-clock second so HLS gets 1s segments
+                "-force_key_frames", "expr:gte(t,n_forced*1)",
                 "-f", "rtsp", "-rtsp_transport", "tcp", url,
             ]
 
-        cmd = [
-            ffmpeg, "-hide_banner", "-loglevel", "warning",
-            "-f", "rawvideo", "-pix_fmt", "bgr24",
-            "-s", f"{width}x{height}", "-r", str(self.fps), "-i", "pipe:0",
-            "-an", *out_args,
-        ]
+        cmd = [ffmpeg, "-hide_banner", "-loglevel", "warning", *input_args, "-an", *out_args]
         try:
             self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                                          stderr=subprocess.DEVNULL, bufsize=10 ** 7)

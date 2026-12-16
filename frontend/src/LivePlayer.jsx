@@ -25,6 +25,7 @@ export default function LivePlayer() {
           lowLatencyMode: true,
           liveSyncDurationCount: 3,
           liveMaxLatencyDurationCount: 8,
+          maxLiveSyncPlaybackRate: 1.5,
           backBufferLength: 10,
           manifestLoadingMaxRetry: 6,
           manifestLoadingRetryDelay: 1500,
@@ -96,7 +97,10 @@ export default function LivePlayer() {
     };
   }, []);
 
-  const showOverlay = status !== "playing";
+  // A short buffering stall just shows the last frame; keep the big
+  // "Connecting..." overlay for when there is no video yet or it went offline.
+  const showOverlay =
+    status === "connecting" || status === "reconnecting" || status === "unsupported";
 
   return (
     <div className="player-shell">
